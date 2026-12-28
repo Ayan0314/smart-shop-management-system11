@@ -25,6 +25,69 @@ public class ProductDSA {
     String[] queue = new String[100];
     int front = 0, rear = -1, qCount = 0;
     
+    // ARRAY + HASH MAP HELPERS
+    public boolean addProduct(Product p) {
+    if (count >= products.length) return false;
+    products[count++] = p;
+    rebuildMap();
+    return true;
+    }
+
+    public boolean updateProduct(int id, String name, String cat, double price, int qty, String exp) {
+    Product p = byId.get(id);
+    if (p == null) return false;
+    p.name = name; p.category = cat; p.price = price; p.quantity = qty; p.expiryDate = exp;
+    return true;
+    }
+
+    public Product deleteProduct(int id) {
+        int idx = -1;
+        for (int i = 0; i < count; i++) {
+            if (products[i].id == id) { idx = i; break; }
+        }
+        if (idx == -1) return null;
+        Product removed = products[idx];
+        for (int i = idx; i < count - 1; i++) products[i] = products[i + 1];
+        products[--count] = null;
+        rebuildMap();
+        return removed;
+    }
+    
+    public Product[] getAll() {
+        return Arrays.copyOf(products, count);
+    }
+    
+    public void rebuildMap() {
+    
+        byId.clear();
+        usedSkus.clear();
+        for (int i = 0; i < count; i++) {
+            byId.put(products[i].id, products[i]);
+            usedSkus.add(products[i].sku.toLowerCase());
+        }
+    }
+
+    public Product findById(int id) { return byId.get(id); }
+    public boolean hasSku(String sku) { return usedSkus.contains(sku.trim().toLowerCase()); }
+
+// STRINGS (character arrays: reverse, palindrome)
+    public static String reverse(String text) {
+        char[] c = text.toCharArray();
+        for (int l = 0, r = c.length - 1; l < r; l++, r--) {
+            char tmp = c[l]; c[l] = c[r]; c[r] = tmp;
+        }
+        return new String(c);
+    }
+
+
+    public static boolean isPalindrome(String text) {
+        String s = text.toLowerCase().replace(" ", "");
+        for (int l = 0, r = s.length() - 1; l < r; l++, r--) {
+            if (s.charAt(l) != s.charAt(r)) return false;
+        }
+        return true;
+    }
+
     
     
     // LINEAR SEARCH — check one by one from start to end, O(n)
