@@ -1,425 +1,201 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Smart Shop Management</title>
-
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Shop</title>
+  <link rel="stylesheet" href="style.css" />
 </head>
-
 <body>
+  <header class="topbar">
+    <div class="wrap row">
+      <strong class="brand" onclick="show('shop')">Smart Shop</strong>
+      <nav class="nav">
+        <button onclick="show('shop')">Shop</button>
+        <button onclick="show('track')">Track Order</button>
+        <button id="btn-my" class="hidden" onclick="show('mine')">My Orders</button>
+        <button onclick="show('dsa')">DSA Lab</button>
+        <button id="btn-dash" class="hidden" onclick="show('admin')">Dashboard</button>
+      </nav>
+      <div class="row-sm">
+        <span id="who" class="muted hidden"></span>
+        <button id="btn-in" class="btn primary" onclick="openAuth('customer')">Sign In</button>
+        <button id="btn-out" class="btn hidden" onclick="logout()">Sign Out</button>
+      </div>
+    </div>
+  </header>
 
-    <aside class="sidebar">
+  <main class="wrap">
+    <div id="msg" class="toast hidden"></div>
 
-        <div class="brand">
-            <span class="brand-icon">S</span>
+    <!-- SHOP (public browsing, no login needed) -->
+    <section id="v-shop" class="view">
+      <div class="row toolbar">
+        <input id="q" placeholder="Search products (Linear Search)..." />
+        <button class="btn" onclick="searchShop()">Search</button>
+        <select id="sort" onchange="loadShop()">
+          <option value="">Default (Array)</option>
+          <option value="bubble|price|asc">Bubble Sort: Price Low-High</option>
+          <option value="selection|name|asc">Selection Sort: Name A-Z</option>
+          <option value="selection|price|desc">Selection Sort: Price High-Low</option>
+        </select>
+        <span id="shop-info" class="muted"></span>
+      </div>
+      <div id="grid" class="grid"></div>
+    </section>
 
-            <div>
-                Smart Shop
-                <small>Management System</small>
-            </div>
+    <!-- TRACK GUEST OR MEMBER ORDER -->
+    <section id="v-track" class="view hidden">
+      <div class="card small">
+        <h2>Track Order</h2>
+        <input id="t-ref" placeholder="Order Ref (e.g. ORD-1001)" />
+        <input id="t-tok" placeholder="Tracking Token" />
+        <button class="btn primary" onclick="track()">Track</button>
+        <div id="t-out" class="note hidden"></div>
+      </div>
+    </section>
+
+    <!-- CUSTOMER ORDER HISTORY -->
+    <section id="v-mine" class="view hidden">
+      <div class="card">
+        <h2>My Orders</h2>
+        <div id="mine-list"></div>
+      </div>
+    </section>
+
+    <!-- SIMPLE DSA LAB -->
+    <section id="v-dsa" class="view hidden">
+      <div class="grid2">
+        <div class="card">
+          <h3>Linear vs Binary Search</h3>
+          <input id="dsa-q" placeholder="Keyword (Linear) or ID (Binary)" />
+          <div class="row-sm">
+            <button class="btn" onclick="runSearch('linear')">Linear Search</button>
+            <button class="btn primary" onclick="runSearch('binary')">Binary Search (ID)</button>
+          </div>
+          <pre id="dsa-search-out"></pre>
         </div>
-
-        <div class="nav-label">WORKSPACE</div>
-
-        <button class="nav active" data-view="dashboard">
-            ▦ <span>Dashboard</span>
-        </button>
-
-        <button class="nav" data-view="products">
-            ▤ <span>Products</span>
-        </button>
-
-        <button class="nav" data-view="sales">
-            ▧ <span>Sales & Invoices</span>
-        </button>
-
-        <div class="sidebar-bottom">
-            DSA Project · Java Arrays
+        <div class="card">
+          <h3>Bubble vs Selection Sort</h3>
+          <div class="row-sm">
+            <select id="dsa-by"><option value="price">Price</option><option value="name">Name</option></select>
+            <select id="dsa-ord"><option value="asc">Asc</option><option value="desc">Desc</option></select>
+          </div>
+          <div class="row-sm">
+            <button class="btn" onclick="runSort('bubble')">Bubble Sort</button>
+            <button class="btn primary" onclick="runSort('selection')">Selection Sort</button>
+          </div>
+          <pre id="dsa-sort-out"></pre>
         </div>
-
-    </aside>
-
-
-    <main class="main">
-
-        <header class="topbar">
-
-            <div>
-                <p class="eyebrow">SHOP MANAGEMENT</p>
-                <h1 id="pageTitle">Dashboard</h1>
-            </div>
-
-            <div class="status">
-                <i></i> System running
-            </div>
-
-        </header>
-
-
-        <!-- DASHBOARD -->
-
-        <section id="dashboard" class="view">
-
-            <div class="welcome">
-
-                <div>
-                    <p class="eyebrow light">OVERVIEW</p>
-
-                    <h2>Good day, Shopkeeper</h2>
-
-                    <p>
-                        Manage your products and keep track of daily sales.
-                    </p>
-                </div>
-
-                <div class="welcome-mark">S</div>
-
-            </div>
-
-
-            <div class="stats">
-
-                <article class="stat">
-                    <span>Total Products</span>
-                    <strong id="productCount">0</strong>
-                    <small>Products in inventory</small>
-                </article>
-
-                <article class="stat">
-                    <span>Total Stock Units</span>
-                    <strong id="stockCount">0</strong>
-                    <small>Units available</small>
-                </article>
-
-                <article class="stat">
-                    <span>Sales Recorded</span>
-                    <strong id="salesCount">0</strong>
-                    <small>Recorded transactions</small>
-                </article>
-
-                <article class="stat">
-                    <span>Sales Revenue</span>
-                    <strong id="revenue">Rs. 0</strong>
-                    <small>Total recorded sales</small>
-                </article>
-
-            </div>
-
-
-            <div class="panel">
-
-                <div class="panel-head">
-
-                    <div>
-                        <h3>Recent Products</h3>
-                        <p>Your latest inventory overview</p>
-                    </div>
-
-                    <button class="text-button" data-go="products">
-                        View all →
-                    </button>
-
-                </div>
-
-
-                <div class="table-wrap">
-
-                    <table>
-
-                        <thead>
-                            <tr>
-                                <th>Product</th>
-                                <th>Product ID</th>
-                                <th>Price</th>
-                                <th>Quantity</th>
-                                <th>Stock Status</th>
-                            </tr>
-                        </thead>
-
-                        <tbody id="dashboardProducts"></tbody>
-
-                    </table>
-
-                </div>
-
-            </div>
-
-        </section>
-
-
-        <!-- PRODUCTS -->
-
-        <section id="products" class="view hidden">
-
-            <div class="toolbar">
-
-                <div>
-                    <h2>Product Inventory</h2>
-                    <p>
-                        Add, search, update and organize your products.
-                    </p>
-                </div>
-
-                <button class="primary" id="showAdd">
-                    ＋ Add Product
-                </button>
-
-            </div>
-
-
-            <!-- ADD PRODUCT FORM -->
-
-            <div class="panel form-panel hidden" id="addPanel">
-
-                <div class="panel-head">
-
-                    <div>
-                        <h3>Add New Product</h3>
-                        <p>Enter product details below.</p>
-                    </div>
-
-                    <button class="close" id="closeAdd">×</button>
-
-                </div>
-
-
-                <form id="addForm" class="fields">
-
-                    <label>
-                        Product Name
-
-                        <input
-                            name="name"
-                            required
-                            maxlength="60"
-                            placeholder="e.g. Rice"
-                        >
-                    </label>
-
-
-                    <label>
-                        Price (Rs.)
-
-                        <input
-                            name="price"
-                            type="number"
-                            min="0"
-                            step="0.01"
-                            required
-                            placeholder="0"
-                        >
-                    </label>
-
-
-                    <label>
-                        Quantity
-
-                        <input
-                            name="quantity"
-                            type="number"
-                            min="0"
-                            required
-                            placeholder="0"
-                        >
-                    </label>
-
-
-                    <button class="primary" type="submit">
-                        Save Product
-                    </button>
-
-                </form>
-
-            </div>
-
-
-            <!-- PRODUCT TABLE -->
-
-            <div class="panel">
-
-                <div class="controls">
-
-                    <input
-                        id="searchInput"
-                        placeholder="Search by product name or ID..."
-                    >
-
-                    <select id="sortBy">
-
-                        <option value="name">Sort by Name</option>
-                        <option value="price">Sort by Price</option>
-                        <option value="quantity">Sort by Quantity</option>
-
-                    </select>
-
-
-                    <select id="sortOrder">
-
-                        <option value="asc">Ascending</option>
-                        <option value="desc">Descending</option>
-
-                    </select>
-
-
-                    <button class="secondary" id="sortButton">
-                        Apply Sort
-                    </button>
-
-                    <button class="secondary" id="resetSearch">
-                        Reset
-                    </button>
-
-                </div>
-
-
-                <div class="table-wrap">
-
-                    <table>
-
-                        <thead>
-
-                            <tr>
-                                <th>Product</th>
-                                <th>ID</th>
-                                <th>Price</th>
-                                <th>Quantity</th>
-                                <th>Actions</th>
-                            </tr>
-
-                        </thead>
-
-                        <tbody id="productRows"></tbody>
-
-                    </table>
-
-                </div>
-
-
-                <div class="table-foot" id="productFoot"></div>
-
-            </div>
-
-        </section>
-
-
-        <!-- SALES -->
-
-        <section id="sales" class="view hidden">
-
-            <div class="toolbar">
-
-                <div>
-                    <h2>Sales & Invoices</h2>
-
-                    <p>
-                        Record a sale and automatically update available stock.
-                    </p>
-                </div>
-
-            </div>
-
-
-            <!-- SALE FORM -->
-
-            <div class="panel sale-panel">
-
-                <h3>Record a Sale</h3>
-
-                <form id="saleForm" class="fields">
-
-                    <label>
-                        Choose Product
-
-                        <select name="id" id="saleProduct" required>
-                        </select>
-
-                    </label>
-
-
-                    <label>
-                        Quantity
-
-                        <input
-                            name="quantity"
-                            type="number"
-                            min="1"
-                            required
-                            placeholder="Quantity to sell"
-                        >
-                    </label>
-
-
-                    <button class="primary" type="submit">
-                        Record Sale
-                    </button>
-
-                </form>
-
-            </div>
-
-
-            <!-- INVOICE HISTORY -->
-
-            <div class="panel">
-
-                <div class="panel-head">
-
-                    <div>
-                        <h3>Invoice History</h3>
-                        <p>Sales recorded during this session</p>
-                    </div>
-
-                </div>
-
-
-                <div class="table-wrap">
-
-                    <table>
-
-                        <thead>
-
-                            <tr>
-                                <th>Invoice #</th>
-                                <th>Product</th>
-                                <th>Quantity</th>
-                                <th>Unit Price</th>
-                                <th>Total</th>
-                                <th>Date & Time</th>
-                            </tr>
-
-                        </thead>
-
-                        <tbody id="salesRows"></tbody>
-
-                    </table>
-
-                </div>
-
-            </div>
-
-        </section>
-
-
-        <div id="toast" class="toast"></div>
-
-
-        <footer>
-            Smart Shop Management System
-
-            <span>
-                Data Structures & Algorithms · Java
-            </span>
-        </footer>
-
-    </main>
-
-
-    <script src="app.js"></script>
-
+        <div class="card">
+          <h3>Frequency &amp; Anagram</h3>
+          <button class="btn" onclick="runFreq()">Count Categories</button>
+          <div id="freq-out" class="chips"></div>
+          <hr />
+          <div class="row-sm">
+            <input id="w1" placeholder="Word 1 (listen)" />
+            <input id="w2" placeholder="Word 2 (silent)" />
+          </div>
+          <button class="btn primary" onclick="runAnagram()">Check Anagram</button>
+          <div id="ana-out" class="muted"></div>
+        </div>
+        <div class="card">
+          <h3>Strings (Reverse &amp; Palindrome)</h3>
+          <input id="s-in" placeholder="Type text (e.g. madam)" />
+          <button class="btn primary" onclick="runStr()">Test String</button>
+          <div id="str-out" class="muted"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ADMIN DASHBOARD -->
+    <section id="v-admin" class="view hidden">
+      <div class="row toolbar">
+        <h2>Admin Dashboard</h2>
+        <div class="row-sm">
+          <button class="btn" onclick="doUndo()">Undo Last Change (Stack)</button>
+          <button class="btn primary" onclick="nextOrder()">Process Next Order (Queue)</button>
+        </div>
+      </div>
+      <div id="stats" class="stats"></div>
+      <div class="grid2">
+        <div class="card"><h3>Undo Stack (LIFO)</h3><div id="undo-view" class="muted"></div></div>
+        <div class="card"><h3>Order Queue (FIFO)</h3><div id="queue-view" class="muted"></div></div>
+      </div>
+      <div class="card">
+        <h3>Add / Edit Product</h3>
+        <form class="form-grid" onsubmit="saveProd(event)">
+          <input id="p-id" type="hidden" />
+          <input id="p-sku" placeholder="SKU" required />
+          <input id="p-name" placeholder="Name" required />
+          <input id="p-cat" placeholder="Category" required />
+          <input id="p-price" type="number" step="0.01" min="0" placeholder="Price" required />
+          <input id="p-qty" type="number" min="0" placeholder="Qty" required />
+          <input id="p-exp" type="date" />
+          <button class="btn primary" type="submit">Save</button>
+          <button class="btn" type="button" onclick="clearForm()">Clear</button>
+        </form>
+      </div>
+      <div class="card">
+        <h3>Inventory</h3>
+        <table><thead><tr><th>ID</th><th>SKU</th><th>Name</th><th>Cat</th><th>Price</th><th>Qty</th><th>Action</th></tr></thead>
+        <tbody id="inv-body"></tbody></table>
+      </div>
+      <div class="card">
+        <h3>Orders</h3>
+        <table><thead><tr><th>Ref</th><th>Customer</th><th>Item</th><th>Total</th><th>Status</th><th>Update</th></tr></thead>
+        <tbody id="ord-body"></tbody></table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap row">
+      <span class="muted">Smart Shop &mdash; Basic Java &amp; DSA</span>
+      <button class="link" onclick="openAuth('admin')">Admin Portal</button>
+    </div>
+  </footer>
+
+  <!-- SIGN IN MODAL (Customer | Admin inside modal; no Admin tab in header) -->
+  <div id="auth-modal" class="modal-bg hidden">
+    <div class="modal">
+      <div class="row"><h3>Sign In / Sign Up</h3><button class="link" onclick="closeAuth()">Close</button></div>
+      <div class="row-sm">
+        <button id="r-cust" class="btn primary" onclick="setRole('customer')">Customer</button>
+        <button id="r-adm" class="btn" onclick="setRole('admin')">Admin</button>
+      </div>
+      <div id="auth-err" class="err hidden"></div>
+
+      <div id="key-gate" class="hidden">
+        <input id="adm-key" type="password" placeholder="Enter Admin Authorization Key" />
+        <button class="btn primary full" onclick="checkKey()">Verify Key</button>
+      </div>
+
+      <form id="auth-form" onsubmit="submitAuth(event)">
+        <div class="row-sm">
+          <button type="button" id="m-in" class="btn primary" onclick="setMode('login')">Sign In</button>
+          <button type="button" id="m-up" class="btn" onclick="setMode('signup')">Sign Up</button>
+        </div>
+        <input id="a-name" class="hidden" placeholder="Full Name" />
+        <input id="a-email" type="email" placeholder="Email" required />
+        <input id="a-pass" type="password" placeholder="Password" required />
+        <button class="btn primary full" type="submit">Continue</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- CHECKOUT MODAL -->
+  <div id="co-modal" class="modal-bg hidden">
+    <div class="modal">
+      <div class="row"><h3>Place Order</h3><button class="link" onclick="closeCo()">Close</button></div>
+      <p id="co-label" class="muted"></p>
+      <input id="co-qty" type="number" min="1" value="1" />
+      <input id="co-name" placeholder="Your name (guest)" />
+      <button class="btn primary full" onclick="buy()">Confirm Order</button>
+      <div id="co-out" class="note hidden"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
 </body>
-
 </html>

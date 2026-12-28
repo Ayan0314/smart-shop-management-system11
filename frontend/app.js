@@ -1,680 +1,196 @@
-const $ = (id) => document.getElementById(id);
+// Simple JavaScript connecting frontend/ to backend/Main.java
+let token = "", user = null, role = "customer", mode = "login", adminKey = "", items = [], picked = null;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 
-let allProducts = [];
+function toast(m) { $("msg").textContent = m; $("msg").classList.remove("hidden"); setTimeout(() => $("msg").classList.add("hidden"), 2800); }
 
-
-// API CONNECTION
-
-async function api(url, options = {}) {
-
-    const response = await fetch(url, options);
-
-    const data = await response.json();
-
-    if (!response.ok) {
-        throw new Error(data.error || "Something went wrong.");
-    }
-
-    return data;
+async function api(url, opt = {}) {
+  const headers = { "Content-Type": "application/json", ...(opt.headers || {}) };
+  if (token) headers.Authorization = "Bearer " + token;
+  const r = await fetch(url, { ...opt, headers });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || "Error");
+  return d;
 }
 
-
-function post(url, values) {
-
-    return api(url, {
-
-        method: "POST",
-
-        headers: {
-            "Content-Type": "application/x-www-form-urlencoded"
-        },
-
-        body: new URLSearchParams(values)
-
-    });
-
+function show(v) {
+  document.querySelectorAll(".view").forEach(e => e.classList.add("hidden"));
+  $("v-" + v).classList.remove("hidden");
+  if (v === "shop") loadShop();
+  if (v === "mine") loadMine();
+  if (v === "admin") loadAdmin();
+  if (v === "dsa") runFreq();
 }
 
-
-// FORMAT PRICE
-
-function money(value) {
-
-    return "Rs. " + Number(value).toLocaleString(
-        "en-PK",
-        { maximumFractionDigits: 2 }
-    );
-
+function syncUser() {
+  $("who").classList.toggle("hidden", !user);
+  $("btn-in").classList.toggle("hidden", !!user);
+  $("btn-out").classList.toggle("hidden", !user);
+  $("btn-my").classList.toggle("hidden", !user || user.role !== "customer");
+  $("btn-dash").classList.toggle("hidden", !user || user.role !== "admin");
+  if (user) $("who").textContent = user.name + " (" + user.role + ")";
 }
 
+// ---- AUTH MODAL ----
+function openAuth(r) { $("auth-modal").classList.remove("hidden"); setRole(r); }
+function closeAuth() { $("auth-modal").classList.add("hidden"); $("auth-err").classList.add("hidden"); $("adm-key").value = ""; adminKey = ""; }
+function setRole(r) {
+  role = r; adminKey = "";
+  $("auth-err").classList.add("hidden");
+  $("r-cust").classList.toggle("primary", r === "customer");
+  $("r-adm").classList.toggle("primary", r === "admin");
+  $("key-gate").classList.toggle("hidden", r !== "admin");
+  $("auth-form").classList.toggle("hidden", r === "admin");
+}
+function setMode(m) {
+  mode = m;
+  $("m-in").classList.toggle("primary", m === "login");
+  $("m-up").classList.toggle("primary", m === "signup");
+  $("a-name").classList.toggle("hidden", m === "login");
+}
+async function checkKey() {
+  const k = $("adm-key").value.trim();
+  try {
+    await api("/api/auth/admin/verify-key", { method: "POST", body: JSON.stringify({ authKey: k }) });
+    adminKey = k;
+    $("auth-err").classList.add("hidden");
+    $("key-gate").classList.add("hidden");
+    $("auth-form").classList.remove("hidden");
+  } catch (e) { $("auth-err").textContent = e.message; $("auth-err").classList.remove("hidden"); }
+}
+async function submitAuth(e) {
+  e.preventDefault();
+  const body = { name: $("a-name").value.trim(), email: $("a-email").value.trim(), password: $("a-pass").value };
+  if (role === "admin") body.authKey = adminKey;
+  try {
+    const d = await api(`/api/auth/${role}/${mode}`, { method: "POST", body: JSON.stringify(body) });
+    token = d.token; user = d.user; closeAuth(); syncUser();
+    show(user.role === "admin" ? "admin" : "shop");
+  } catch (err) { $("auth-err").textContent = err.message; $("auth-err").classList.remove("hidden"); }
+}
+async function logout() { await api("/api/auth/logout", { method: "POST" }).catch(() => {}); token = ""; user = null; syncUser(); show("shop"); }
 
-// NOTIFICATION
-
-function toast(message) {
-
-    $("toast").textContent = message;
-
-    $("toast").classList.add("show");
-
-    setTimeout(() => {
-
-        $("toast").classList.remove("show");
-
-    }, 2600);
-
+// ---- SHOP & ORDERS ----
+async function loadShop() {
+  const s = $("sort").value;
+  if (s) {
+    const [type, by, order] = s.split("|");
+    const d = await api(`/api/dsa?type=${type}&by=${by}&order=${order}`);
+    items = d.items;
+    $("shop-info").textContent = `${type}: ${d.comparisons} comparisons, ${d.swaps} swaps`;
+  } else {
+    items = await api("/api/products");
+    $("shop-info").textContent = items.length + " items";
+  }
+  drawShop(items);
+}
+async function searchShop() {
+  const q = $("q").value.trim();
+  if (!q) return loadShop();
+  const d = await api(`/api/dsa?type=linear&q=${encodeURIComponent(q)}`);
+  items = d.items;
+  $("shop-info").textContent = `Checked ${d.checked}, found ${d.items.length}`;
+  drawShop(d.items);
+}
+function drawShop(list) {
+  $("grid").innerHTML = list.map(p => {
+    const off = p.expired || p.quantity <= 0;
+    return `<div class="card">
+      <div class="muted">${esc(p.category)} &middot; #${p.id}</div>
+      <strong>${esc(p.name)}</strong>
+      <div class="muted">${p.expired ? "Expired" : "Stock: " + p.quantity}</div>
+      <div><b>$${Number(p.price).toFixed(2)}</b></div>
+      <button class="btn primary" ${off ? "disabled" : ""} onclick="openCo(${p.id})">${off ? "Unavailable" : "Order"}</button>
+    </div>`;
+  }).join("") || "<p class='muted'>No products found.</p>";
+}
+function openCo(id) {
+  picked = items.find(x => x.id === id); if (!picked) return;
+  $("co-label").textContent = `${picked.name} ($${picked.price}) — Stock: ${picked.quantity}`;
+  $("co-qty").value = 1; $("co-name").classList.toggle("hidden", !!user);
+  $("co-out").classList.add("hidden"); $("co-modal").classList.remove("hidden");
+}
+function closeCo() { $("co-modal").classList.add("hidden"); }
+async function buy() {
+  try {
+    const o = await api("/api/sales", { method: "POST", body: JSON.stringify({ productId: picked.id, qty: +$("co-qty").value, customerName: $("co-name").value }) });
+    $("co-out").innerHTML = `Ref: <b>${esc(o.ref)}</b><br>Token: <b>${esc(o.token)}</b><br>Total: $${o.total}`;
+    $("co-out").classList.remove("hidden"); loadShop();
+  } catch (e) { toast(e.message); }
+}
+async function track() {
+  try {
+    const o = await api(`/api/sales/track?ref=${encodeURIComponent($("t-ref").value)}&token=${encodeURIComponent($("t-tok").value)}`);
+    $("t-out").innerHTML = `<b>${esc(o.ref)}</b> — ${esc(o.status)} (${esc(o.itemName)}, $${o.total})`;
+    $("t-out").classList.remove("hidden");
+  } catch (e) { $("t-out").textContent = e.message; $("t-out").classList.remove("hidden"); }
+}
+async function loadMine() {
+  const list = await api("/api/sales/mine").catch(() => []);
+  $("mine-list").innerHTML = list.length ? `<table><tr><th>Ref</th><th>Item</th><th>Total</th><th>Status</th></tr>` +
+    list.map(o => `<tr><td>${esc(o.ref)}</td><td>${esc(o.itemName)}</td><td>$${o.total}</td><td>${esc(o.status)}</td></tr>`).join("") + `</table>` : "<p class='muted'>No orders yet.</p>";
 }
 
-
-// PROTECT HTML OUTPUT
-
-function safe(text) {
-
-    return String(text).replace(/[&<>"']/g, c => ({
-
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;"
-
-    }[c]));
-
+// ---- DSA LAB ----
+async function runSearch(type) {
+  const d = await api(`/api/dsa?type=${type}&q=${encodeURIComponent($("dsa-q").value)}`);
+  $("dsa-search-out").textContent = type === "binary"
+    ? d.steps.join("\n") + (d.found ? "\nFound: " + d.found.name : "")
+    : `Checked ${d.checked}: ` + (d.items.map(p => `#${p.id} ${p.name}`).join(", ") || "None");
+}
+async function runSort(type) {
+  const d = await api(`/api/dsa?type=${type}&by=${$("dsa-by").value}&order=${$("dsa-ord").value}`);
+  $("dsa-sort-out").textContent = `Comparisons: ${d.comparisons} | Swaps: ${d.swaps}\n` + d.items.map(p => `#${p.id} ${p.name} ($${p.price})`).join("\n");
+}
+async function runFreq() {
+  const c = await api("/api/dsa?type=freq");
+  $("freq-out").innerHTML = Object.entries(c).map(([k, v]) => `<span class="chip">${esc(k)}: ${v}</span>`).join("");
+}
+async function runAnagram() {
+  const d = await api(`/api/dsa?type=anagram&w1=${encodeURIComponent($("w1").value)}&w2=${encodeURIComponent($("w2").value)}`);
+  $("ana-out").textContent = d.anagram ? "YES — Anagrams!" : "NO — Not anagrams.";
+}
+async function runStr() {
+  const d = await api(`/api/dsa?type=string&text=${encodeURIComponent($("s-in").value)}`);
+  $("str-out").textContent = `Reversed: "${d.reversed}" | Palindrome: ${d.palindrome ? "YES" : "NO"}`;
 }
 
-
-// NAVIGATION
-
-function showView(name) {
-
-    document.querySelectorAll(".view").forEach(v => {
-
-        v.classList.toggle("hidden", v.id !== name);
-
-    });
-
-
-    document.querySelectorAll(".nav").forEach(b => {
-
-        b.classList.toggle(
-            "active",
-            b.dataset.view === name
-        );
-
-    });
-
-
-    $("pageTitle").textContent =
-        name === "sales"
-            ? "Sales & Invoices"
-            : name[0].toUpperCase() + name.slice(1);
-
-
-    if (name === "sales") {
-
-        loadSales();
-
-    }
-
+// ---- ADMIN ----
+async function loadAdmin() {
+  try {
+    const [sum, prods, ords] = await Promise.all([api("/api/admin/summary"), api("/api/products"), api("/api/sales")]);
+    items = prods;
+    $("stats").innerHTML = [["Products",sum.products],["Value","$"+sum.value],["Low",sum.low],["Expired",sum.expired],["Customers",sum.customers],["Orders",sum.orders],["Pending",sum.pending],["Revenue","$"+sum.revenue]]
+      .map(([k,v]) => `<div class="card"><div class="muted">${k}</div><b>${v}</b></div>`).join("");
+    $("undo-view").textContent = sum.undo.length ? sum.undo.join("  <-  ") : "Empty";
+    $("queue-view").textContent = sum.queue.length ? sum.queue.join("  ->  ") : "Empty";
+    $("inv-body").innerHTML = prods.map(p => `<tr><td>${p.id}</td><td>${esc(p.sku)}</td><td>${esc(p.name)}</td><td>${esc(p.category)}</td><td>$${p.price}</td><td>${p.quantity}</td>
+      <td><button class="btn" onclick="editProd(${p.id})">Edit</button> <button class="btn" onclick="delProd(${p.id})">Del</button></td></tr>`).join("");
+    const st = ["Pending","Processing","Shipped","Delivered","Cancelled"];
+    $("ord-body").innerHTML = ords.map(o => `<tr><td>${esc(o.ref)}</td><td>${esc(o.customerName)}</td><td>${esc(o.itemName)}</td><td>$${o.total}</td><td>${esc(o.status)}</td>
+      <td><select onchange="setStatus('${esc(o.ref)}',this.value)">${st.map(x => `<option ${x===o.status?"selected":""}>${x}</option>`).join("")}</select></td></tr>`).join("");
+  } catch (e) { toast(e.message); }
 }
-
-
-document.querySelectorAll(".nav").forEach(b => {
-
-    b.addEventListener("click", () => {
-
-        showView(b.dataset.view);
-
-    });
-
-});
-
-
-document.querySelectorAll("[data-go]").forEach(b => {
-
-    b.addEventListener("click", () => {
-
-        showView(b.dataset.go);
-
-    });
-
-});
-
-
-// LOAD PRODUCTS FROM JAVA
-
-async function loadProducts() {
-
-    allProducts = await api("/api/products");
-
-    renderProducts(allProducts);
-
-    renderDashboard();
-
-    renderSaleOptions();
-
+function editProd(id) {
+  const p = items.find(x => x.id === id); if (!p) return;
+  $("p-id").value = p.id; $("p-sku").value = p.sku; $("p-sku").disabled = true;
+  $("p-name").value = p.name; $("p-cat").value = p.category; $("p-price").value = p.price; $("p-qty").value = p.quantity; $("p-exp").value = p.expiryDate || "";
 }
-
-
-// DISPLAY PRODUCTS
-
-function renderProducts(items) {
-
-    $("productRows").innerHTML = items.length
-
-        ? items.map(p => `
-
-            <tr>
-
-                <td class="product-name">
-                    ${safe(p.name)}
-                </td>
-
-                <td class="id-tag">
-                    #${p.id}
-                </td>
-
-                <td>
-                    ${money(p.price)}
-                </td>
-
-                <td>
-                    ${p.quantity}
-                </td>
-
-                <td>
-
-                    <div class="actions">
-
-                        <button
-                            class="action"
-                            data-edit="${p.id}"
-                        >
-                            Edit
-                        </button>
-
-                        <button
-                            class="action delete"
-                            data-delete="${p.id}"
-                        >
-                            Delete
-                        </button>
-
-                    </div>
-
-                </td>
-
-            </tr>
-
-        `).join("")
-
-        : `
-
-            <tr>
-                <td colspan="5" class="empty">
-                    No products found.
-                </td>
-            </tr>
-
-        `;
-
-
-    $("productFoot").textContent =
-        `${items.length} product(s) displayed`;
-
-
-    // EDIT BUTTONS
-
-    document.querySelectorAll("[data-edit]").forEach(b => {
-
-        b.addEventListener("click", () => {
-
-            editProduct(Number(b.dataset.edit));
-
-        });
-
-    });
-
-
-    // DELETE BUTTONS
-
-    document.querySelectorAll("[data-delete]").forEach(b => {
-
-        b.addEventListener("click", () => {
-
-            deleteProduct(Number(b.dataset.delete));
-
-        });
-
-    });
-
+function clearForm() { $("p-id").value = ""; $("p-sku").disabled = false; $("p-sku").value = $("p-name").value = $("p-cat").value = $("p-price").value = $("p-qty").value = $("p-exp").value = ""; }
+async function saveProd(e) {
+  e.preventDefault();
+  const id = $("p-id").value, body = { sku: $("p-sku").value, name: $("p-name").value, category: $("p-cat").value, price: +$("p-price").value, quantity: +$("p-qty").value, expiryDate: $("p-exp").value };
+  try {
+    if (id) await api("/api/products", { method: "PUT", body: JSON.stringify({ ...body, id: +id }) });
+    else await api("/api/products", { method: "POST", body: JSON.stringify(body) });
+    clearForm(); loadAdmin(); toast("Saved!");
+  } catch (err) { toast(err.message); }
 }
-
-
-// DASHBOARD
-
-function renderDashboard() {
-
-    $("productCount").textContent = allProducts.length;
-
-
-    const totalStock = allProducts.reduce(
-        (sum, p) => sum + p.quantity,
-        0
-    );
-
-    $("stockCount").textContent = totalStock;
-
-
-    $("dashboardProducts").innerHTML =
-
-        allProducts.slice(0, 5).map(p => `
-
-            <tr>
-
-                <td class="product-name">
-                    ${safe(p.name)}
-                </td>
-
-                <td>
-                    #${p.id}
-                </td>
-
-                <td>
-                    ${money(p.price)}
-                </td>
-
-                <td>
-                    ${p.quantity}
-                </td>
-
-                <td>
-
-                    <span class="stock ${
-                        p.quantity <= 5 ? "low" : ""
-                    }">
-
-                        ${
-                            p.quantity <= 5
-                                ? "Low stock"
-                                : "In stock"
-                        }
-
-                    </span>
-
-                </td>
-
-            </tr>
-
-        `).join("")
-
-        || `
-
-            <tr>
-                <td colspan="5" class="empty">
-                    No products available.
-                </td>
-            </tr>
-
-        `;
-
-
-    loadSalesSummary();
-
-}
-
-
-// PRODUCT OPTIONS FOR SALES
-
-function renderSaleOptions() {
-
-    $("saleProduct").innerHTML =
-
-        allProducts
-
-            .filter(p => p.quantity > 0)
-
-            .map(p => `
-
-                <option value="${p.id}">
-
-                    ${safe(p.name)}
-                    — ${p.quantity} available
-
-                </option>
-
-            `).join("");
-
-
-    if (!$("saleProduct").options.length) {
-
-        $("saleProduct").innerHTML = `
-
-            <option value="">
-                No stock available
-            </option>
-
-        `;
-
-    }
-
-}
-
-
-// SALES SUMMARY
-
-async function loadSalesSummary() {
-
-    const sales = await api("/api/sales");
-
-    $("salesCount").textContent = sales.length;
-
-
-    const revenue = sales.reduce(
-        (sum, s) => sum + s.total,
-        0
-    );
-
-    $("revenue").textContent = money(revenue);
-
-}
-
-
-// LOAD SALES
-
-async function loadSales() {
-
-    const sales = await api("/api/sales");
-
-
-    $("salesRows").innerHTML = sales.length
-
-        ? [...sales].reverse().map(s => `
-
-            <tr>
-
-                <td>
-                    #${s.invoiceNo}
-                </td>
-
-                <td class="product-name">
-                    ${safe(s.productName)}
-                </td>
-
-                <td>
-                    ${s.quantity}
-                </td>
-
-                <td>
-                    ${money(s.unitPrice)}
-                </td>
-
-                <td>
-                    <strong>
-                        ${money(s.total)}
-                    </strong>
-                </td>
-
-                <td>
-                    ${safe(s.dateTime)}
-                </td>
-
-            </tr>
-
-        `).join("")
-
-        : `
-
-            <tr>
-                <td colspan="6" class="empty">
-                    No sales recorded yet.
-                </td>
-            </tr>
-
-        `;
-
-
-    loadSalesSummary();
-
-}
-
-
-// SHOW ADD PRODUCT FORM
-
-$("showAdd").addEventListener("click", () => {
-
-    $("addPanel").classList.remove("hidden");
-
-});
-
-
-$("closeAdd").addEventListener("click", () => {
-
-    $("addPanel").classList.add("hidden");
-
-});
-
-
-// ADD PRODUCT
-
-$("addForm").addEventListener("submit", async e => {
-
-    e.preventDefault();
-
-    try {
-
-        const result = await post(
-            "/api/add",
-            Object.fromEntries(new FormData(e.target))
-        );
-
-        e.target.reset();
-
-        $("addPanel").classList.add("hidden");
-
-        await loadProducts();
-
-        toast(result.message);
-
-    }
-
-    catch (err) {
-
-        toast(err.message);
-
-    }
-
-});
-
-
-// UPDATE PRODUCT
-
-async function editProduct(id) {
-
-    const p = allProducts.find(x => x.id === id);
-
-    if (!p) return;
-
-
-    const name = prompt("Product name:", p.name);
-
-    if (name === null) return;
-
-
-    const price = prompt("Price (Rs.):", p.price);
-
-    if (price === null) return;
-
-
-    const quantity = prompt("Quantity:", p.quantity);
-
-    if (quantity === null) return;
-
-
-    try {
-
-        const result = await post("/api/update", {
-
-            id,
-            name,
-            price,
-            quantity
-
-        });
-
-
-        await loadProducts();
-
-        toast(result.message);
-
-    }
-
-    catch (err) {
-
-        toast(err.message);
-
-    }
-
-}
-
-
-// DELETE PRODUCT
-
-async function deleteProduct(id) {
-
-    const p = allProducts.find(x => x.id === id);
-
-    if (!p || !confirm(`Delete ${p.name}?`)) return;
-
-
-    try {
-
-        const result = await post("/api/delete", { id });
-
-        await loadProducts();
-
-        toast(result.message);
-
-    }
-
-    catch (err) {
-
-        toast(err.message);
-
-    }
-
-}
-
-
-// SEARCH PRODUCT
-
-$("searchInput").addEventListener("input", async e => {
-
-    try {
-
-        const result = await api(
-            "/api/search?q=" + encodeURIComponent(e.target.value)
-        );
-
-        renderProducts(result);
-
-    }
-
-    catch (err) {
-
-        toast(err.message);
-
-    }
-
-});
-
-
-// SORT PRODUCTS
-
-$("sortButton").addEventListener("click", async () => {
-
-    try {
-
-        const by = $("sortBy").value;
-
-        const order = $("sortOrder").value;
-
-
-        allProducts = await api(
-            `/api/sort?by=${by}&order=${order}`
-        );
-
-
-        renderProducts(allProducts);
-
-        renderDashboard();
-
-        renderSaleOptions();
-
-
-        toast(`Sorted by ${by} (${order}).`);
-
-    }
-
-    catch (err) {
-
-        toast(err.message);
-
-    }
-
-});
-
-
-// RESET SEARCH
-
-$("resetSearch").addEventListener("click", async () => {
-
-    $("searchInput").value = "";
-
-    await loadProducts();
-
-});
-
-
-// RECORD SALE
-
-$("saleForm").addEventListener("submit", async e => {
-
-    e.preventDefault();
-
-    try {
-
-        const result = await post(
-            "/api/sell",
-            Object.fromEntries(new FormData(e.target))
-        );
-
-
-        e.target.reset();
-
-        await loadProducts();
-
-        await loadSales();
-
-
-        toast(result.message);
-
-    }
-
-    catch (err) {
-
-        toast(err.message);
-
-    }
-
-});
-
-
-// INITIAL LOAD
-
-loadProducts().catch(err => {
-
-    toast(
-        "Could not connect to Java server: " + err.message
-    );
-
-});
+async function delProd(id) { try { await api("/api/products?id=" + id, { method: "DELETE" }); loadAdmin(); toast("Deleted (can undo)"); } catch (e) { toast(e.message); } }
+async function doUndo() { try { const d = await api("/api/admin/undo", { method: "POST" }); loadAdmin(); toast("Undone: " + d.undone); } catch (e) { toast(e.message); } }
+async function nextOrder() { try { const d = await api("/api/admin/queue/next", { method: "POST" }); loadAdmin(); toast("Processed " + d.processed); } catch (e) { toast(e.message); } }
+async function setStatus(ref, status) { try { await api("/api/sales", { method: "PUT", body: JSON.stringify({ ref, status }) }); loadAdmin(); } catch (e) { toast(e.message); } }
+
+syncUser();
+loadShop();

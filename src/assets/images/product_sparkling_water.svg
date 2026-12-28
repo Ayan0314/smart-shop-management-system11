@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="Sparkling mineral water glass bottles">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#eceae4"/>
+      <stop offset="100%" stop-color="#dedbd3"/>
+    </linearGradient>
+    <linearGradient id="stone" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e9e4da"/>
+      <stop offset="100%" stop-color="#d5cec2"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#d7e4ec" stop-opacity="0.92"/>
+      <stop offset="28%" stop-color="#f7fbfe" stop-opacity="0.96"/>
+      <stop offset="68%" stop-color="#c3d6e1" stop-opacity="0.88"/>
+      <stop offset="100%" stop-color="#9cb5c4" stop-opacity="0.92"/>
+    </linearGradient>
+    <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ebf4f8" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#bed5e3" stop-opacity="0.92"/>
+    </linearGradient>
+    <linearGradient id="cap" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#8b97a2"/>
+      <stop offset="45%" stop-color="#cfd6dc"/>
+      <stop offset="100%" stop-color="#6e7984"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <polygon points="75,455 725,455 775,545 25,545" fill="url(#stone)"/>
+  <rect x="25" y="545" width="750" height="22" fill="#c7bfb2"/>
+  <ellipse cx="400" cy="495" rx="220" ry="20" fill="#8f8679" opacity="0.24"/>
+
+  <!-- Back row bottles (subtle depth) -->
+  <g transform="translate(215, 130)" opacity="0.72">
+    <rect x="22" y="0" width="26" height="14" rx="3" fill="url(#cap)"/>
+    <path d="M23,14 L47,14 L49,78 C54,95 66,105 66,125 L66,325 C66,336 58,342 35,342 C12,342 4,336 4,325 L4,125 C4,105 16,95 21,78 Z" fill="url(#glass)" stroke="#9ab0be" stroke-width="1.2"/>
+  </g>
+  <g transform="translate(365, 130)" opacity="0.72">
+    <rect x="22" y="0" width="26" height="14" rx="3" fill="url(#cap)"/>
+    <path d="M23,14 L47,14 L49,78 C54,95 66,105 66,125 L66,325 C66,336 58,342 35,342 C12,342 4,336 4,325 L4,125 C4,105 16,95 21,78 Z" fill="url(#glass)" stroke="#9ab0be" stroke-width="1.2"/>
+  </g>
+  <g transform="translate(515, 130)" opacity="0.72">
+    <rect x="22" y="0" width="26" height="14" rx="3" fill="url(#cap)"/>
+    <path d="M23,14 L47,14 L49,78 C54,95 66,105 66,125 L66,325 C66,336 58,342 35,342 C12,342 4,336 4,325 L4,125 C4,105 16,95 21,78 Z" fill="url(#glass)" stroke="#9ab0be" stroke-width="1.2"/>
+  </g>
+
+  <!-- Front row 3 hero bottles -->
+  <g transform="translate(260, 152)">
+    <ellipse cx="42" cy="340" rx="40" ry="7" fill="#776e62" opacity="0.28"/>
+    <rect x="28" y="0" width="28" height="16" rx="3" fill="url(#cap)"/>
+    <path d="M29,16 L55,16 L58,84 C64,102 78,112 78,134 L78,332 C78,344 68,349 42,349 C16,349 6,344 6,332 L6,134 C6,112 20,102 26,84 Z" fill="url(#glass)" stroke="#8fa8b7" stroke-width="1.4"/>
+    <path d="M9,145 L75,145 L75,330 C75,340 65,345 42,345 C19,345 9,340 9,330 Z" fill="url(#water)"/>
+    <rect x="19" y="128" width="9" height="196" rx="4" fill="#ffffff" opacity="0.58"/>
+    <g fill="#ffffff" opacity="0.72">
+      <circle cx="34" cy="295" r="2.2"/><circle cx="48" cy="272" r="1.8"/><circle cx="60" cy="308" r="2.4"/>
+      <circle cx="41" cy="240" r="1.6"/><circle cx="55" cy="222" r="2.1"/><circle cx="32" cy="202" r="1.5"/>
+    </g>
+  </g>
+
+  <g transform="translate(358, 144)">
+    <ellipse cx="42" cy="348" rx="41" ry="8" fill="#776e62" opacity="0.32"/>
+    <rect x="28" y="0" width="28" height="16" rx="3" fill="url(#cap)"/>
+    <path d="M29,16 L55,16 L58,86 C64,104 78,114 78,136 L78,340 C78,352 68,357 42,357 C16,357 6,352 6,340 L6,136 C6,114 20,104 26,86 Z" fill="url(#glass)" stroke="#8fa8b7" stroke-width="1.4"/>
+    <path d="M9,148 L75,148 L75,338 C75,348 65,353 42,353 C19,353 9,348 9,338 Z" fill="url(#water)"/>
+    <rect x="19" y="130" width="10" height="202" rx="5" fill="#ffffff" opacity="0.62"/>
+    <g fill="#ffffff" opacity="0.78">
+      <circle cx="38" cy="312" r="2.5"/><circle cx="52" cy="288" r="2"/><circle cx="44" cy="256" r="1.7"/>
+      <circle cx="58" cy="236" r="2.2"/><circle cx="34" cy="215" r="1.8"/><circle cx="48" cy="190" r="1.5"/>
+    </g>
+  </g>
+
+  <g transform="translate(456, 152)">
+    <ellipse cx="42" cy="340" rx="40" ry="7" fill="#776e62" opacity="0.28"/>
+    <rect x="28" y="0" width="28" height="16" rx="3" fill="url(#cap)"/>
+    <path d="M29,16 L55,16 L58,84 C64,102 78,112 78,134 L78,332 C78,344 68,349 42,349 C16,349 6,344 6,332 L6,134 C6,112 20,102 26,84 Z" fill="url(#glass)" stroke="#8fa8b7" stroke-width="1.4"/>
+    <path d="M9,145 L75,145 L75,330 C75,340 65,345 42,345 C19,345 9,340 9,330 Z" fill="url(#water)"/>
+    <rect x="19" y="128" width="9" height="196" rx="4" fill="#ffffff" opacity="0.58"/>
+    <g fill="#ffffff" opacity="0.72">
+      <circle cx="36" cy="286" r="2.2"/><circle cx="54" cy="264" r="1.9"/><circle cx="45" cy="316" r="2.1"/>
+      <circle cx="60" cy="232" r="1.6"/><circle cx="34" cy="212" r="2"/>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,6 @@
+{
+  "name": "Smart Shop Management System",
+  "description": "Full-stack multi-user shop management platform with customer storefront, admin dashboard, inventory sync, POS, reports, JSON file persistence, and beginner-friendly DSA implementations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
