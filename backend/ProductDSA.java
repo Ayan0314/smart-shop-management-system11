@@ -1,7 +1,32 @@
 import java.util.*;
 
 public class ProductDSA {
+    // ARRAYS — like a numbered row of lockers (fast access by index, O(1))
+    Product[] products = new Product[100];
+    int count = 0;
 
+    // HASH MAP & HASH SET — like a contact list (ID -> Product, plus unique SKUs)
+    HashMap<Integer, Product> byId = new HashMap<>();
+    HashSet<String> usedSkus = new HashSet<>();
+
+    // STACK (LIFO) — like a stack of plates (used to Undo last admin change)
+    static class UndoAction {
+        String type;      // "ADD", "UPDATE", "DELETE"
+        String label;
+        Product snapshot;
+        UndoAction(String type, String label, Product snapshot) {
+            this.type = type; this.label = label; this.snapshot = snapshot;
+        }
+    }
+    UndoAction[] undoStack = new UndoAction[50];
+    int top = -1;
+
+    // QUEUE (FIFO) — like a ticket counter line (process orders in order)
+    String[] queue = new String[100];
+    int front = 0, rear = -1, qCount = 0;
+    
+    
+    
     // LINEAR SEARCH — check one by one from start to end, O(n)
     public List<Product> linearSearch(String keyword) {
         List<Product> out = new ArrayList<>();
