@@ -1,15 +1,15 @@
 import java.util.*;
 
 public class ProductDSA {
-    // ARRAYS — like a numbered row of lockers (fast access by index, O(1))
+// 1. ARRAYS — like a numbered row of lockers (fast access by index, O(1))
     Product[] products = new Product[100];
     int count = 0;
 
-    // HASH MAP & HASH SET — like a contact list (ID -> Product, plus unique SKUs)
+    // 5. HASH MAP & HASH SET — like a contact list (ID -> Product, plus unique SKUs)
     HashMap<Integer, Product> byId = new HashMap<>();
     HashSet<String> usedSkus = new HashSet<>();
 
-    // STACK (LIFO) — like a stack of plates (used to Undo last admin change)
+    // 3. STACK (LIFO) — like a stack of plates (used to Undo last admin change)
     static class UndoAction {
         String type;      // "ADD", "UPDATE", "DELETE"
         String label;
@@ -21,23 +21,23 @@ public class ProductDSA {
     UndoAction[] undoStack = new UndoAction[50];
     int top = -1;
 
-    // QUEUE (FIFO) — like a ticket counter line (process orders in order)
+    // 4. QUEUE (FIFO) — like a ticket counter line (process orders in order)
     String[] queue = new String[100];
     int front = 0, rear = -1, qCount = 0;
-    
-    // ARRAY + HASH MAP HELPERS
+
+    // ---- ARRAY + HASH MAP HELPERS ----
     public boolean addProduct(Product p) {
-    if (count >= products.length) return false;
-    products[count++] = p;
-    rebuildMap();
-    return true;
+        if (count >= products.length) return false;
+        products[count++] = p;
+        rebuildMap();
+        return true;
     }
 
     public boolean updateProduct(int id, String name, String cat, double price, int qty, String exp) {
-    Product p = byId.get(id);
-    if (p == null) return false;
-    p.name = name; p.category = cat; p.price = price; p.quantity = qty; p.expiryDate = exp;
-    return true;
+        Product p = byId.get(id); // O(1) lookup
+        if (p == null) return false;
+        p.name = name; p.category = cat; p.price = price; p.quantity = qty; p.expiryDate = exp;
+        return true;
     }
 
     public Product deleteProduct(int id) {
@@ -47,18 +47,17 @@ public class ProductDSA {
         }
         if (idx == -1) return null;
         Product removed = products[idx];
-        for (int i = idx; i < count - 1; i++) products[i] = products[i + 1];
+        for (int i = idx; i < count - 1; i++) products[i] = products[i + 1]; // Shift left
         products[--count] = null;
         rebuildMap();
         return removed;
     }
-    
+
     public Product[] getAll() {
         return Arrays.copyOf(products, count);
     }
-    
+
     public void rebuildMap() {
-    
         byId.clear();
         usedSkus.clear();
         for (int i = 0; i < count; i++) {
@@ -70,7 +69,7 @@ public class ProductDSA {
     public Product findById(int id) { return byId.get(id); }
     public boolean hasSku(String sku) { return usedSkus.contains(sku.trim().toLowerCase()); }
 
-// STRINGS (character arrays: reverse, palindrome)
+    // ---- 2. STRINGS (character arrays: reverse, palindrome, compare) ----
     public static String reverse(String text) {
         char[] c = text.toCharArray();
         for (int l = 0, r = c.length - 1; l < r; l++, r--) {
@@ -78,7 +77,6 @@ public class ProductDSA {
         }
         return new String(c);
     }
-
 
     public static boolean isPalindrome(String text) {
         String s = text.toLowerCase().replace(" ", "");
@@ -88,6 +86,46 @@ public class ProductDSA {
         return true;
     }
 
+    // ---- 3. STACK METHODS (LIFO) ----
+    public void pushUndo(String type, String label, Product snapshot) {
+        if (top + 1 < undoStack.length) undoStack[++top] = new UndoAction(type, label, snapshot);
+    }
+
+    public UndoAction popUndo() {
+        if (top == -1) return null;
+        UndoAction a = undoStack[top];
+        undoStack[top--] = null;
+        return a;
+    }
+
+    public List<String> getUndoLabels() {
+        List<String> list = new ArrayList<>();
+        for (int i = top; i >= 0; i--) list.add(undoStack[i].label);
+        return list;
+    }
+
+    // ---- 4. QUEUE METHODS (FIFO) ----
+    public void enqueue(String orderRef) {
+        if (qCount >= queue.length) return;
+        rear = (rear + 1) % queue.length;
+        queue[rear] = orderRef;
+        qCount++;
+    }
+
+    public String dequeue() {
+        if (qCount == 0) return null;
+        String ref = queue[front];
+        queue[front] = null;
+        front = (front + 1) % queue.length;
+        qCount--;
+        return ref;
+    }
+
+    public List<String> getQueue() {
+        List<String> list = new ArrayList<>();
+        for (int i = 0; i < qCount; i++) list.add(queue[(front + i) % queue.length]);
+        return list;
+    }
     
     
     // LINEAR SEARCH — check one by one from start to end, O(n)
@@ -190,44 +228,4 @@ public class ProductDSA {
         if ("name".equals(by)) return a.name.compareToIgnoreCase(b.name);
         return Double.compare(a.price, b.price);
     }
-}
-// STACK METHODS (LIFO)
-public void pushUndo(String type, String label, Product snapshot) {
-    if (top + 1 < undoStack.length) undoStack[++top] = new UndoAction(type, label, snapshot);
-}
-
-public UndoAction popUndo() {
-    if (top == -1) return null;
-    UndoAction a = undoStack[top];
-    undoStack[top--] = null;
-    return a;
-}
-
-public List<String> getUndoLabels() {
-    List<String> list = new ArrayList<>();
-    for (int i = top; i >= 0; i--) list.add(undoStack[i].label);
-    return list;
-}
-
-// QUEUE METHODS (FIFO)
-public void enqueue(String orderRef) {
-    if (qCount >= queue.length) return;
-    rear = (rear + 1) % queue.length;
-    queue[rear] = orderRef;
-    qCount++;
-}
-
-public String dequeue() {
-    if (qCount == 0) return null;
-    String ref = queue[front];
-    queue[front] = null;
-    front = (front + 1) % queue.length;
-    qCount--;
-    return ref;
-}
-
-public List<String> getQueue() {
-    List<String> list = new ArrayList<>();
-    for (int i = 0; i < qCount; i++) list.add(queue[(front + i) % queue.length]);
-    return list;
 }
