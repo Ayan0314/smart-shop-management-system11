@@ -191,3 +191,43 @@ public class ProductDSA {
         return Double.compare(a.price, b.price);
     }
 }
+// STACK METHODS (LIFO)
+public void pushUndo(String type, String label, Product snapshot) {
+    if (top + 1 < undoStack.length) undoStack[++top] = new UndoAction(type, label, snapshot);
+}
+
+public UndoAction popUndo() {
+    if (top == -1) return null;
+    UndoAction a = undoStack[top];
+    undoStack[top--] = null;
+    return a;
+}
+
+public List<String> getUndoLabels() {
+    List<String> list = new ArrayList<>();
+    for (int i = top; i >= 0; i--) list.add(undoStack[i].label);
+    return list;
+}
+
+// QUEUE METHODS (FIFO)
+public void enqueue(String orderRef) {
+    if (qCount >= queue.length) return;
+    rear = (rear + 1) % queue.length;
+    queue[rear] = orderRef;
+    qCount++;
+}
+
+public String dequeue() {
+    if (qCount == 0) return null;
+    String ref = queue[front];
+    queue[front] = null;
+    front = (front + 1) % queue.length;
+    qCount--;
+    return ref;
+}
+
+public List<String> getQueue() {
+    List<String> list = new ArrayList<>();
+    for (int i = 0; i < qCount; i++) list.add(queue[(front + i) % queue.length]);
+    return list;
+}
